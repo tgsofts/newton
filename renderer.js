@@ -1,7 +1,31 @@
 /**
  * renderer.js
- * Formats step-by-step lines and centered KaTeX equations for maximum readability.
+ * Renders step-by-step lines and compiles LaTeX ($...$ and $$...$$) directly via KaTeX.
  */
+
+function renderLatexInLine(htmlLine) {
+  if (!window.katex) return htmlLine;
+
+  // 1. Display equations: $$...$$
+  let out = htmlLine.replace(/\$\$([\s\S]*?)\$\$/g, (_, tex) => {
+    try {
+      return window.katex.renderToString(tex.trim(), { displayMode: true, throwOnError: false });
+    } catch {
+      return tex;
+    }
+  });
+
+  // 2. Inline equations: $...$
+  out = out.replace(/\$([^$\n]+?)\$/g, (_, tex) => {
+    try {
+      return window.katex.renderToString(tex.trim(), { displayMode: false, throwOnError: false });
+    } catch {
+      return tex;
+    }
+  });
+
+  return out;
+}
 
 function formatContent(text) {
   const escaped = text
@@ -10,15 +34,12 @@ function formatContent(text) {
     .replace(/>/g, '&gt;');
 
   return escaped
-    // Ensure display equations $$...$$ always sit on their own lines
     .replace(/\$\$([\s\S]*?)\$\$/g, '\n$$$$$1$$$$\n')
-    // Bold markdown
     .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-    // Split every line into its own clean spaced block
     .split(/\n+/)
     .map((line) => line.trim())
     .filter(Boolean)
-    .map((line) => `<p class="step-line">${line}</p>`)
+    .map((line) => `<p class="step-line">${renderLatexInLine(line)}</p>`)
     .join('');
 }
 
@@ -30,16 +51,5 @@ export function renderSolution(data, solutionContainer) {
   document.getElementById('stepFinal').innerHTML = formatContent(data.finalAnswer);
 
   solutionContainer.classList.remove('hidden');
-
-  if (window.renderMathInElement) {
-    window.renderMathInElement(solutionContainer, {
-      delimiters: [
-        { left: '$$', right: '$$', display: true },
-        { left: '$', right: '$', display: false }
-      ],
-      throwOnError: false
-    });
-  }
-
   solutionContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
