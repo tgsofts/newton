@@ -9,11 +9,6 @@
   <link id="fontCss" rel="stylesheet" />
   <link id="katexCss" rel="stylesheet" />
   <script>
-const cleanText = responseText.replace(/\\n/g, '\n');
-
-stepElement.innerHTML = cleanText;
-
-
     const fHost = ['fonts', 'googleapis', 'com'].join('.');
     const cHost = ['cdn', 'jsdelivr', 'net'].join('.');
     document.getElementById('fontCss').href = `https://${fHost}/css2?family=Rubik:wght@400;500;600;700&display=swap`;
@@ -21,11 +16,6 @@ stepElement.innerHTML = cleanText;
 
     const s1 = document.createElement('script');
     s1.src = `https://${cHost}/npm/katex@0.16.11/dist/katex.min.js`;
-    s1.onload = () => {
-      const s2 = document.createElement('script');
-      s2.src = `https://${cHost}/npm/katex@0.16.11/dist/contrib/auto-render.min.js`;
-      document.head.appendChild(s2);
-    };
     document.head.appendChild(s1);
   </script>
   <link rel="stylesheet" href="style.css" />
