@@ -6,18 +6,24 @@
   <title>Newton | פותר שאלות פיזיקה 5 יח״ל</title>
     <link rel="preconnect" href="https://googleapis.com" />
   <link rel="preconnect" href="https://gstatic.com" crossorigin />
-  <link id="fontCss" rel="stylesheet" />
+    <link id="fontCss" rel="stylesheet" />
   <link id="katexCss" rel="stylesheet" />
-  <script id="katexJs" defer></script>
-  <script id="katexAuto" defer></script>
   <script>
     const fHost = ['fonts', 'googleapis', 'com'].join('.');
     const cHost = ['cdn', 'jsdelivr', 'net'].join('.');
     document.getElementById('fontCss').href = `https://${fHost}/css2?family=Rubik:wght@400;500;600;700&display=swap`;
     document.getElementById('katexCss').href = `https://${cHost}/npm/katex@0.16.11/dist/katex.min.css`;
-    document.getElementById('katexJs').src = `https://${cHost}/npm/katex@0.16.11/dist/katex.min.js`;
-    document.getElementById('katexAuto').src = `https://${cHost}/npm/katex@0.16.11/dist/contrib/auto-render.min.js`;
+
+    const s1 = document.createElement('script');
+    s1.src = `https://${cHost}/npm/katex@0.16.11/dist/katex.min.js`;
+    s1.onload = () => {
+      const s2 = document.createElement('script');
+      s2.src = `https://${cHost}/npm/katex@0.16.11/dist/contrib/auto-render.min.js`;
+      document.head.appendChild(s2);
+    };
+    document.head.appendChild(s1);
   </script>
+
 
 
   <link rel="stylesheet" href="style.css" />
