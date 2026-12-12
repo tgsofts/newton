@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Newton | פותר שאלות פיזיקה 5 יח״ל</title>
+  <link rel="preconnect" href="https://googleapis.com" />
+  <link rel="preconnect" href="https://gstatic.com" crossorigin />
+  <link href="https://googleapis.com" rel="stylesheet" />
+
+  <!-- KaTeX for crisp math & physics formulas -->
+  <link rel="stylesheet" href="https://jsdelivr.net" />
+  <script defer src="https://jsdelivr.net"></script>
+  <script defer src="https://jsdelivr.net"></script>
+
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-dots">
+        <span class="dot red"></span>
+        <span class="dot yellow"></span>
+        <span class="dot green"></span>
+      </div>
+      <h1>Newton <small data-i18n="subtitle">פותר פיזיקה 5 יח״ל</small></h1>
+    </div>
+
+    <div class="topbar-actions">
+      <button id="whatsappShareBtn" class="btn btn-whatsapp" title="שלח לחבר בוואטסאפ">
+        💬 <span data-i18n="shareFriend">שלח לחבר</span>
+      </button>
+      <button id="langToggleBtn" class="btn btn-secondary" title="Switch Language">
+        🌐 EN
+      </button>
+      <button id="openSettingsBtn" class="btn btn-secondary" title="API Settings">
+        ⚙️ <span data-i18n="settings">הגדרות</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Upload & Topic Selection Card -->
+    <section class="card upload-card">
+      <div class="topic-bar">
+        <span class="label" data-i18n="topicLabel">נושא השאלה:</span>
+        <div class="topic-pills" id="topicPills">
+          <button type="button" class="pill active" data-topic-key="auto" data-i18n="topicAuto">זיהוי אוטומטי</button>
+          <button type="button" class="pill" data-topic-key="mechanics" data-i18n="topicMechanics">מכניקה</button>
+          <button type="button" class="pill" data-topic-key="electricity" data-i18n="topicElectricity">חשמל ומגנטיות</button>
+          <button type="button" class="pill" data-topic-key="radiation" data-i18n="topicRadiation">קרינה וחומר</button>
+        </div>
+      </div>
+
+      <div id="dropZone" class="drop-zone">
+        <input type="file" id="imageInput" accept="image/*" hidden />
+        <div id="uploadPlaceholder" class="upload-placeholder">
+          <div class="upload-icon">📸</div>
+          <h3 data-i18n="dropTitle">גרור לכאן תמונה של שאלה, הדבק (Ctrl+V) או לחץ לבחירה</h3>
+          <p data-i18n="dropSub">תומך בצילומי מסך, תמונות מהמחברת ושרטוטים (PNG, JPG, WEBP)</p>
+        </div>
+        <div id="previewContainer" class="preview-container hidden">
+          <img id="imagePreview" alt="Question preview" />
+          <button type="button" id="clearImageBtn" class="btn-clear" title="Remove image">✕</button>
+        </div>
+      </div>
+
+      <div class="extra-notes">
+        <input
+          type="text"
+          id="userHint"
+          data-i18n-placeholder="hintPlaceholder"
+          placeholder="הערה אופציונלית (למשל: 'פתור רק את סעיף ב׳' או 'הזנח חיכוך')..."
+        />
+        <button type="button" id="solveBtn" class="btn btn-primary" disabled>
+          🚀 <span data-i18n="solveBtn">פתור שאלה עכשיו</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Loading Indicator -->
+    <section id="loadingBox" class="card loading-card hidden">
+      <div class="spinner"></div>
+      <p data-i18n="loadingText">מנתח את השרטוט, מחלץ נתונים ובונה דרך פתרון מלאה...</p>
+    </section>
+
+    <!-- Error Message -->
+    <section id="errorBox" class="card error-card hidden"></section>
+
+    <!-- Step-by-Step Solution Output -->
+    <section id="solutionContainer" class="solution-grid hidden">
+      <div class="solution-header">
+        <span id="detectedTopicBadge" class="status-badge blue">נושא</span>
+        <h2 data-i18n="solutionHeading">דרך הפתרון המלאה</h2>
+      </div>
+
+      <article class="step-card border-blue">
+        <div class="step-title">
+          <span class="step-tag bg-blue" data-i18n="step1Tag">שלב 1</span>
+          <h3 data-i18n="step1Title">נתונים והמרת יחידות (SI)</h3>
+        </div>
+        <div id="stepGiven" class="step-body"></div>
+      </article>
+
+      <article class="step-card border-purple">
+        <div class="step-title">
+          <span class="step-tag bg-purple" data-i18n="step2Tag">שלב 2</span>
+          <h3 data-i18n="step2Title">עקרונות פיזיקליים ונוסחאות מדף הנוסחאות</h3>
+        </div>
+        <div id="stepFormulas" class="step-body"></div>
+      </article>
+
+      <article class="step-card border-yellow">
+        <div class="step-title">
+          <span class="step-tag bg-yellow" data-i18n="step3Tag">שלב 3</span>
+          <h3 data-i18n="step3Title">פיתוח אלגברי והצבה שלב-אחר-שלב</h3>
+        </div>
+        <div id="stepDerivation" class="step-body"></div>
+      </article>
+
+      <article class="step-card border-green">
+        <div class="step-title">
+          <span class="step-tag bg-green" data-i18n="step4Tag">שלב 4</span>
+          <h3 data-i18n="step4Title">תשובה סופית ובדיקת היגיון</h3>
+        </div>
+        <div id="stepFinal" class="step-body"></div>
+      </article>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-links">
+      <strong>tgsofts</strong>
+      <span>•</span>
+      <a href="tel:0525914007" dir="ltr">0525914007</a>
+      <span>•</span>
+      <a href="mailto:tziongvili@gmail.com" dir="ltr">tziongvili@gmail.com</a>
+    </div>
+  </footer>
+
+  <!-- API Key Settings Modal -->
+  <div id="settingsModal" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 data-i18n="modalTitle">הגדרות Gemini API</h3>
+        <button id="closeSettingsBtn" class="btn-icon">✕</button>
+      </div>
+      <p class="modal-desc" data-i18n="modalDesc">
+        כדי לפתור שאלות מתמונות, הזן מפתח חינמי מ-Google AI Studio. המפתח נשמר בדפדפן שלך בלבד.
+      </p>
+      <p class="modal-link-wrap">
+        <a href="https://google.com" target="_blank" rel="noopener" dir="ltr">
+          https://google.com ↗
+        </a>
+      </p>
+      <label for="apiKeyInput" data-i18n="apiKeyLabel">מפתח API (Gemini API Key):</label>
+      <input type="password" id="apiKeyInput" placeholder="AIzaSy..." dir="ltr" />
+
+      <label for="modelSelect" data-i18n="modelLabel">מודל מועדף:</label>
+      <select id="modelSelect" dir="ltr">
+        <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Fast & Free)</option>
+        <option value="gemini-4-neon">gemini-4-neon (Ultra Fast)</option>
+        <option value="gemini-3.1-pro-preview">gemini-3.1-pro-preview (Deep Reasoning)</option>
+      </select>
+
+      <div class="modal-actions">
+        <button id="saveSettingsBtn" class="btn btn-primary" data-i18n="saveBtn">שמור הגדרות</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
+
