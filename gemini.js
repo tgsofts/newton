@@ -33,7 +33,9 @@ Guidelines:
 }
 
 export async function solvePhysicsImage({ apiKey, model, base64Data, mimeType, topic, userHint, lang }) {
-  const endpoint = `https://googleapis.com{model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const host = ['generativelanguage', 'googleapis', 'com'].join('.');
+const endpoint = `https://${host}/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
 
   const userText = lang === 'en'
     ? [
