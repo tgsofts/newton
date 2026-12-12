@@ -548,3 +548,8 @@ body {
     break-inside: avoid;
   }
 }
+/* מאפשר ירידות שורה מסודרות בתוך טקסט ההסבר */
+.step-text {
+  white-space: pre-line;
+  line-height: 1.7;
+}
