@@ -1,12 +1,13 @@
 /**
  * app.js
- * Main entry point wiring together i18n, image handling, Gemini API, and rendering.
+ * Main entry point wiring together i18n, image handling, Cloudflare Worker proxy, history, PDF print, and WhatsApp share.
  */
 
 import { solvePhysicsImage } from './gemini.js';
 import { I18N, applyLanguage, getTopicName } from './i18n.js';
 import { setupImageHandler } from './imageHandler.js';
 import { renderSolution } from './renderer.js';
+import { getHistory, saveToHistory, clearHistory } from './history.js';
 
 const STORAGE_KEY = 'newton_gemini_key';
 const MODEL_KEY = 'newton_gemini_model';
@@ -15,6 +16,7 @@ const LANG_KEY = 'newton_lang';
 let currentLang = localStorage.getItem(LANG_KEY) || 'he';
 let currentImage = null;
 let selectedTopicKey = 'auto';
+let lastSolution = null;
 
 const solveBtn = document.getElementById('solveBtn');
 const userHintInput = document.getElementById('userHint');
@@ -23,6 +25,8 @@ const errorBox = document.getElementById('errorBox');
 const solutionContainer = document.getElementById('solutionContainer');
 const langToggleBtn = document.getElementById('langToggleBtn');
 const settingsModal = document.getElementById('settingsModal');
+const historyModal = document.getElementById('historyModal');
+const historyList = document.getElementById('historyList');
 const apiKeyInput = document.getElementById('apiKeyInput');
 const modelSelect = document.getElementById('modelSelect');
 
@@ -33,6 +37,11 @@ function showError(msg) {
 
 function hideError() {
   errorBox.classList.add('hidden');
+}
+
+function openWhatsApp(rawText) {
+  const waHost = ['api', 'whatsapp', 'com'].join('.');
+  window.open(`https://${waHost}/send?text=${encodeURIComponent(rawText)}`, '_blank', 'noopener');
 }
 
 // Initialize saved settings & language
@@ -63,7 +72,7 @@ document.getElementById('topicPills').addEventListener('click', (e) => {
   selectedTopicKey = btn.dataset.topicKey;
 });
 
-// Language toggle & WhatsApp share
+// Language toggle & WhatsApp share app
 langToggleBtn.addEventListener('click', () => {
   currentLang = currentLang === 'he' ? 'en' : 'he';
   localStorage.setItem(LANG_KEY, currentLang);
@@ -71,8 +80,53 @@ langToggleBtn.addEventListener('click', () => {
 });
 
 document.getElementById('whatsappShareBtn').addEventListener('click', () => {
-  const text = encodeURIComponent(I18N[currentLang].whatsappMsg + window.location.href);
-  window.open(`https://whatsapp.com{text}`, '_blank', 'noopener');
+  openWhatsApp(I18N[currentLang].whatsappMsg + window.location.href);
+});
+
+// Print PDF & Share Solution via WhatsApp
+document.getElementById('printPdfBtn').addEventListener('click', () => window.print());
+
+document.getElementById('shareSolutionWaBtn').addEventListener('click', () => {
+  if (!lastSolution) return;
+  const cleanFinal = lastSolution.finalAnswer.replace(/\$/g, '').replace(/\*\*/g, '');
+  const msg = `📘 *Newton - פתרון בפיזיקה (${lastSolution.detectedTopic})*\n\n${cleanFinal}\n\nלפתרון מלא שלב-אחר-שלב:\n${window.location.href}`;
+  openWhatsApp(msg);
+});
+
+// History Modal
+function renderHistoryModal() {
+  const items = getHistory();
+  if (!items.length) {
+    historyList.innerHTML = '<p style="color:#676879;text-align:center;padding:16px;">עדיין אין שאלות שמורות בהיסטוריה.</p>';
+    return;
+  }
+  historyList.innerHTML = items.map((item, idx) => `
+    <div class="history-item" data-idx="${idx}">
+      <span class="history-item-topic">${item.topic}</span>
+      <span class="history-item-date">${item.date}</span>
+    </div>
+  `).join('');
+}
+
+document.getElementById('openHistoryBtn').addEventListener('click', () => {
+  renderHistoryModal();
+  historyModal.classList.remove('hidden');
+});
+document.getElementById('closeHistoryBtn').addEventListener('click', () => historyModal.classList.add('hidden'));
+document.getElementById('clearHistoryBtn').addEventListener('click', () => {
+  clearHistory();
+  renderHistoryModal();
+});
+
+historyList.addEventListener('click', (e) => {
+  const row = e.target.closest('.history-item');
+  if (!row) return;
+  const entry = getHistory()[Number(row.dataset.idx)];
+  if (entry) {
+    lastSolution = entry.data;
+    renderSolution(entry.data, solutionContainer);
+    historyModal.classList.add('hidden');
+  }
 });
 
 // Settings modal
@@ -85,17 +139,12 @@ document.getElementById('saveSettingsBtn').addEventListener('click', () => {
   hideError();
 });
 
-// Solve button click
+// Solve button click (uses Cloudflare Worker automatically if no personal key is set)
 solveBtn.addEventListener('click', async () => {
-  const apiKey = localStorage.getItem(STORAGE_KEY);
-  const model = localStorage.getItem(MODEL_KEY) || 'gemini-3.5-flash-lite';
-
-  if (!apiKey) {
-    settingsModal.classList.remove('hidden');
-    showError(I18N[currentLang].errMissingKey);
-    return;
-  }
   if (!currentImage) return;
+
+  const apiKey = localStorage.getItem(STORAGE_KEY) || '';
+  const model = localStorage.getItem(MODEL_KEY) || 'gemini-3.5-flash-lite';
 
   hideError();
   solutionContainer.classList.add('hidden');
@@ -112,6 +161,8 @@ solveBtn.addEventListener('click', async () => {
       userHint: userHintInput.value.trim(),
       lang: currentLang
     });
+    lastSolution = result;
+    saveToHistory(result);
     renderSolution(result, solutionContainer);
   } catch (err) {
     showError(`${I18N[currentLang].errPrefix}${err.message}`);
