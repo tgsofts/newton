@@ -9,6 +9,11 @@
   <link id="fontCss" rel="stylesheet" />
   <link id="katexCss" rel="stylesheet" />
   <script>
+const cleanText = responseText.replace(/\\n/g, '\n');
+
+stepElement.innerHTML = cleanText;
+
+
     const fHost = ['fonts', 'googleapis', 'com'].join('.');
     const cHost = ['cdn', 'jsdelivr', 'net'].join('.');
     document.getElementById('fontCss').href = `https://${fHost}/css2?family=Rubik:wght@400;500;600;700&display=swap`;
