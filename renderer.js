@@ -1,6 +1,6 @@
 /**
  * renderer.js
- * Formats markdown/LaTeX output and renders the 4 Monday-style solution cards.
+ * Formats step-by-step lines and centered KaTeX equations for maximum readability.
  */
 
 function formatContent(text) {
@@ -10,9 +10,15 @@ function formatContent(text) {
     .replace(/>/g, '&gt;');
 
   return escaped
+    // Ensure display equations $$...$$ always sit on their own lines
+    .replace(/\$\$([\s\S]*?)\$\$/g, '\n$$$$$1$$$$\n')
+    // Bold markdown
     .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-    .split('\n\n')
-    .map((block) => `<p>${block.replace(/\n/g, '<br>')}</p>`)
+    // Split every line into its own clean spaced block
+    .split(/\n+/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => `<p class="step-line">${line}</p>`)
     .join('');
 }
 
