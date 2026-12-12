@@ -1,8 +1,13 @@
 /**
  * gemini.js
- * Communicates with the Google Gemini Vision API and enforces a clean
- * 4-step structured JSON solution in either Hebrew or English.
+ * Sends physics problems through your Cloudflare Worker proxy (no API key needed for students)
+ * or uses a custom user API key if provided in Settings.
  */
+
+function getWorkerUrl() {
+  const sub = ['soft-scene-522f', 'tziongvili', 'workers', 'dev'].join('.');
+  return `https://${sub}`;
+}
 
 function getSystemPrompt(lang) {
   if (lang === 'en') {
@@ -33,10 +38,6 @@ Strict formatting rules:
 }
 
 export async function solvePhysicsImage({ apiKey, model, base64Data, mimeType, topic, userHint, lang }) {
-  const host = ['generativelanguage', 'googleapis', 'com'].join('.');
-const endpoint = `https://${host}/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
-
-
   const userText = lang === 'en'
     ? [
         `Requested topic: ${topic}.`,
@@ -50,20 +51,13 @@ const endpoint = `https://${host}/v1beta/models/${model}:generateContent?key=${e
       ].filter(Boolean).join('\n');
 
   const payload = {
-    systemInstruction: {
-      parts: [{ text: getSystemPrompt(lang) }]
-    },
+    systemInstruction: { parts: [{ text: getSystemPrompt(lang) }] },
     contents: [
       {
         role: 'user',
         parts: [
           { text: userText },
-          {
-            inlineData: {
-              mimeType,
-              data: base64Data
-            }
-          }
+          { inlineData: { mimeType, data: base64Data } }
         ]
       }
     ],
@@ -90,11 +84,22 @@ const endpoint = `https://${host}/v1beta/models/${model}:generateContent?key=${e
     }
   };
 
-  const response = await fetch(endpoint, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload)
-  });
+  let response;
+  if (apiKey) {
+    const host = ['generativelanguage', 'googleapis', 'com'].join('.');
+    const directUrl = `https://${host}/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    response = await fetch(directUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+  } else {
+    response = await fetch(getWorkerUrl(), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model, payload })
+    });
+  }
 
   if (!response.ok) {
     const errData = await response.json().catch(() => ({}));
@@ -113,4 +118,3 @@ const endpoint = `https://${host}/v1beta/models/${model}:generateContent?key=${e
 
   return JSON.parse(rawText);
 }
-
