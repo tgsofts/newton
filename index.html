@@ -4,14 +4,21 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Newton | פותר שאלות פיזיקה 5 יח״ל</title>
-  <link rel="preconnect" href="https://googleapis.com" />
+    <link rel="preconnect" href="https://googleapis.com" />
   <link rel="preconnect" href="https://gstatic.com" crossorigin />
-  <link href="https://googleapis.com" rel="stylesheet" />
+  <link id="fontCss" rel="stylesheet" />
+  <link id="katexCss" rel="stylesheet" />
+  <script id="katexJs" defer></script>
+  <script id="katexAuto" defer></script>
+  <script>
+    const fHost = ['fonts', 'googleapis', 'com'].join('.');
+    const cHost = ['cdn', 'jsdelivr', 'net'].join('.');
+    document.getElementById('fontCss').href = `https://${fHost}/css2?family=Rubik:wght@400;500;600;700&display=swap`;
+    document.getElementById('katexCss').href = `https://${cHost}/npm/katex@0.16.11/dist/katex.min.css`;
+    document.getElementById('katexJs').src = `https://${cHost}/npm/katex@0.16.11/dist/katex.min.js`;
+    document.getElementById('katexAuto').src = `https://${cHost}/npm/katex@0.16.11/dist/contrib/auto-render.min.js`;
+  </script>
 
-  <!-- KaTeX for crisp math & physics formulas -->
-  <link rel="stylesheet" href="https://jsdelivr.net" />
-  <script defer src="https://jsdelivr.net"></script>
-  <script defer src="https://jsdelivr.net"></script>
 
   <link rel="stylesheet" href="style.css" />
 </head>
@@ -148,11 +155,17 @@
       <p class="modal-desc" data-i18n="modalDesc">
         כדי לפתור שאלות מתמונות, הזן מפתח חינמי מ-Google AI Studio. המפתח נשמר בדפדפן שלך בלבד.
       </p>
-      <p class="modal-link-wrap">
-        <a href="https://google.com" target="_blank" rel="noopener" dir="ltr">
-          https://google.com ↗
+            <p class="modal-link-wrap">
+        <a id="aiStudioLink" href="#" target="_blank" rel="noopener" dir="ltr">
+          Google AI Studio - Get API Key ↗
         </a>
       </p>
+      <script>
+        document.getElementById('aiStudioLink').href = 'https://' + ['aistudio', 'google', 'com'].join('.') + '/apikey';
+      </script>
+
+
+      
       <label for="apiKeyInput" data-i18n="apiKeyLabel">מפתח API (Gemini API Key):</label>
       <input type="password" id="apiKeyInput" placeholder="AIzaSy..." dir="ltr" />
 
