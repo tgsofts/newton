@@ -4,9 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Newton | פותר שאלות פיזיקה 5 יח״ל</title>
-    <link rel="preconnect" href="https://googleapis.com" />
+  <link rel="preconnect" href="https://googleapis.com" />
   <link rel="preconnect" href="https://gstatic.com" crossorigin />
-    <link id="fontCss" rel="stylesheet" />
+  <link id="fontCss" rel="stylesheet" />
   <link id="katexCss" rel="stylesheet" />
   <script>
     const fHost = ['fonts', 'googleapis', 'com'].join('.');
@@ -23,9 +23,6 @@
     };
     document.head.appendChild(s1);
   </script>
-
-
-
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -40,6 +37,9 @@
     </div>
 
     <div class="topbar-actions">
+      <button id="openHistoryBtn" class="btn btn-secondary" title="היסטוריית שאלות">
+        🕒 <span data-i18n="historyBtn">היסטוריה</span>
+      </button>
       <button id="whatsappShareBtn" class="btn btn-whatsapp" title="שלח לחבר בוואטסאפ">
         💬 <span data-i18n="shareFriend">שלח לחבר</span>
       </button>
@@ -47,7 +47,7 @@
         🌐 EN
       </button>
       <button id="openSettingsBtn" class="btn btn-secondary" title="API Settings">
-        ⚙️ <span data-i18n="settings">הגדרות</span>
+        ⚙️
       </button>
     </div>
   </header>
@@ -105,6 +105,10 @@
       <div class="solution-header">
         <span id="detectedTopicBadge" class="status-badge blue">נושא</span>
         <h2 data-i18n="solutionHeading">דרך הפתרון המלאה</h2>
+        <div class="solution-actions">
+          <button id="printPdfBtn" class="btn btn-secondary">🖨️ PDF / הדפסה</button>
+          <button id="shareSolutionWaBtn" class="btn btn-whatsapp">💬 שלח פתרון</button>
+        </div>
       </div>
 
       <article class="step-card border-blue">
@@ -151,29 +155,32 @@
     </div>
   </footer>
 
-  <!-- API Key Settings Modal -->
+  <!-- History Modal -->
+  <div id="historyModal" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>🕒 היסטוריית שאלות שנפתרו</h3>
+        <button id="closeHistoryBtn" class="btn-icon">✕</button>
+      </div>
+      <div id="historyList" class="history-list"></div>
+      <div class="modal-actions">
+        <button id="clearHistoryBtn" class="btn btn-secondary">🗑️ נקה היסטוריה</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Optional Settings Modal -->
   <div id="settingsModal" class="modal hidden">
     <div class="modal-content">
       <div class="modal-header">
-        <h3 data-i18n="modalTitle">הגדרות Gemini API</h3>
+        <h3 data-i18n="modalTitle">הגדרות מתקדמות</h3>
         <button id="closeSettingsBtn" class="btn-icon">✕</button>
       </div>
-      <p class="modal-desc" data-i18n="modalDesc">
-        כדי לפתור שאלות מתמונות, הזן מפתח חינמי מ-Google AI Studio. המפתח נשמר בדפדפן שלך בלבד.
+      <p class="modal-desc">
+        האפליקציה מחוברת אוטומטית ומוכנה לשימוש. אם ברצונך להשתמש במפתח פרטי משלך, ניתן להזין אותו כאן:
       </p>
-            <p class="modal-link-wrap">
-        <a id="aiStudioLink" href="#" target="_blank" rel="noopener" dir="ltr">
-          Google AI Studio - Get API Key ↗
-        </a>
-      </p>
-      <script>
-        document.getElementById('aiStudioLink').href = 'https://' + ['aistudio', 'google', 'com'].join('.') + '/apikey';
-      </script>
-
-
-      
-      <label for="apiKeyInput" data-i18n="apiKeyLabel">מפתח API (Gemini API Key):</label>
-      <input type="password" id="apiKeyInput" placeholder="AIzaSy..." dir="ltr" />
+      <label for="apiKeyInput" data-i18n="apiKeyLabel">מפתח API אישי (אופציונלי):</label>
+      <input type="password" id="apiKeyInput" placeholder="אופציונלי..." dir="ltr" />
 
       <label for="modelSelect" data-i18n="modelLabel">מודל מועדף:</label>
       <select id="modelSelect" dir="ltr">
@@ -191,4 +198,3 @@
   <script type="module" src="app.js"></script>
 </body>
 </html>
-
