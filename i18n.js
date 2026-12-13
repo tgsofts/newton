@@ -6,6 +6,7 @@
 export const I18N = {
   he: {
     subtitle: 'פותר פיזיקה 5 יח״ל',
+    historyBtn: 'היסטוריה',
     shareFriend: 'שלח לחבר',
     settings: 'הגדרות',
     topicLabel: 'נושא השאלה:',
@@ -27,6 +28,8 @@ export const I18N = {
     step3Title: 'פיתוח אלגברי והצבה שלב-אחר-שלב',
     step4Tag: 'שלב 4',
     step4Title: 'תשובה סופית ובדיקת היגיון',
+    step5Tag: 'שלב 5',
+    step5Title: 'איך חשבנו על זה, תרשים וטיפים',
     modalTitle: 'הגדרות Gemini API',
     modalDesc: 'כדי לפתור שאלות מתמונות, הזן מפתח חינמי מ-Google AI Studio. המפתח נשמר בדפדפן שלך בלבד.',
     apiKeyLabel: 'מפתח API (Gemini API Key):',
@@ -39,6 +42,7 @@ export const I18N = {
   },
   en: {
     subtitle: '5-Unit Physics Solver',
+    historyBtn: 'History',
     shareFriend: 'Share with a Friend',
     settings: 'Settings',
     topicLabel: 'Topic:',
@@ -60,6 +64,8 @@ export const I18N = {
     step3Title: 'Step-by-Step Algebraic Derivation',
     step4Tag: 'Step 4',
     step4Title: 'Final Answer & Sanity Check',
+    step5Tag: 'Step 5',
+    step5Title: 'How We Thought About It, Diagram & Tips',
     modalTitle: 'Gemini API Settings',
     modalDesc: 'To solve physics problems from images, enter a free key from Google AI Studio. Saved locally in your browser.',
     apiKeyLabel: 'Gemini API Key:',
