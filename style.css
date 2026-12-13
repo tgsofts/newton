@@ -310,6 +310,7 @@ body {
   align-items: center;
   gap: 12px;
   margin-bottom: 16px;
+  flex-wrap: wrap;
 }
 
 .status-badge {
@@ -364,6 +365,23 @@ body {
   margin-bottom: 8px;
 }
 
+.diagram-box {
+  background: #fafbfd;
+  border: 1px solid var(--border-light);
+  border-radius: 10px;
+  padding: 14px;
+  margin-bottom: 14px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.diagram-box svg {
+  max-width: 100%;
+  height: auto;
+  max-height: 240px;
+}
+
 /* Ensure KaTeX equations render cleanly LTR inside RTL text */
 .katex-display {
   direction: ltr;
@@ -414,16 +432,6 @@ body {
   font-size: 0.88rem;
   color: var(--text-muted);
   margin-bottom: 8px;
-}
-
-.modal-link-wrap {
-  margin-bottom: 12px;
-}
-
-.modal-link-wrap a {
-  color: var(--monday-blue);
-  font-weight: 500;
-  text-decoration: none;
 }
 
 .modal-content label {
@@ -548,7 +556,7 @@ body {
     break-inside: avoid;
   }
 }
-/* מאפשר ירידות שורה מסודרות בתוך טקסט ההסבר */
+
 .step-text {
   white-space: pre-line;
   line-height: 1.7;
