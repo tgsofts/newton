@@ -1,11 +1,37 @@
 /**
  * renderer.js
- * Renders step-by-step lines and compiles LaTeX ($...$ and $$...$$) directly via KaTeX.
+ * Renders step-by-step lines and compiles LaTeX ($...$ and $$...$$) safely via KaTeX.
  */
+
+function sanitizeMathLine(line) {
+  // 1. תיקון מצב שבו המודל פתח $ לפני נוסחה ולא סגר אותו לפני טקסט בעברית
+  // לדוגמה: "$N_0 = 2\text{ N} בציר הרדיאלי" -> "$N_0 = 2\text{ N}$ בציר הרדיאלי"
+  let fixed = line.replace(/\$([^$\n]+?)(?=\s+[א-ת])/g, (match, inner) => {
+    // אם בתוך הנוסחה כבר יש סוגר מתמטי או שוויון, נסגור את ה-$ לפני העברית
+    if (/[=\\^_{}0-9]/.test(inner)) {
+      return `$${inner.trim()}$`;
+    }
+    return match;
+  });
+
+  // 2. בדיקה שאין מספר אי-זוגי של $ בשורה; אם חסר $ סוגר בסוף השורה, מוסיפים אותו
+  const singleDollars = (fixed.match(/(?<!\$)\$(?!\$)/g) || []).length;
+  if (singleDollars % 2 !== 0) {
+    fixed = fixed + '$';
+  }
+
+  return fixed;
+}
 
 function renderInlineLatex(htmlLine) {
   if (!window.katex) return htmlLine;
-  return htmlLine.replace(/\$([^$\n]+?)\$/g, (_, tex) => {
+  const safeLine = sanitizeMathLine(htmlLine);
+
+  return safeLine.replace(/\$([^$\n]+?)\$/g, (_, tex) => {
+    // אם בטעות השתרבבה עברית לתוך $...$, לא נעביר ל-KaTeX כדי שלא ייעלמו רווחים
+    if (/[א-ת]/.test(tex)) {
+      return `<span dir="ltr">${tex}</span>`;
+    }
     try {
       return window.katex.renderToString(tex.trim(), { displayMode: false, throwOnError: false });
     } catch {
@@ -15,11 +41,16 @@ function renderInlineLatex(htmlLine) {
 }
 
 function renderDisplayLatex(tex) {
-  if (!window.katex) return `$$${tex}$$`;
+  const cleanTex = tex.trim();
+  // הגנה: אם המודל הכניס משפט שלם בעברית לתוך $$...$$, נציג כטקסט רגיל עם אינליין מתמטיקה
+  if (/[א-ת]{2,}/.test(cleanTex) && !cleanTex.includes('\\text{')) {
+    return `<p class="step-line">${renderInlineLatex(cleanTex)}</p>`;
+  }
+  if (!window.katex) return `$$${cleanTex}$$`;
   try {
-    return window.katex.renderToString(tex.trim(), { displayMode: true, throwOnError: false });
+    return window.katex.renderToString(cleanTex, { displayMode: true, throwOnError: false });
   } catch {
-    return tex;
+    return cleanTex;
   }
 }
 
@@ -27,7 +58,7 @@ function formatContent(text) {
   // 1. המרת תגיות <br> לירידות שורה
   let cleaned = text.replace(/<br\s*\/?>/gi, '\n');
 
-  // 2. שמירת משוואות מרכזיות $$...$$ בצד כדי ששום תיקון טקסט (כמו סימן מינוס) לא ישבור אותן
+  // 2. שמירת משוואות מרכזיות $$...$$ בצד כדי ששום תיקון טקסט לא ישבור אותן
   const displayBlocks = [];
   cleaned = cleaned.replace(/\$\$([\s\S]*?)\$\$/g, (_, tex) => {
     const idx = displayBlocks.length;
@@ -41,14 +72,14 @@ function formatContent(text) {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
 
-  // 4. ירידות שורה אחרי נקודה שסוגרת משפט ולפני תבליטים (רק בטקסט, לא בתוך נוסחאות)
+  // 4. ירידות שורה מסודרות אחרי נקודה ולפני תבליטים
   escaped = escaped
     .replace(/([a-zA-Z0-9א-ת}$\)])\.\s+(?=[א-תA-Z$*•\-])/g, '$1.\n')
     .replace(/(?:^|\n|\s)([*•])\s+/g, '\n• ')
     .replace(/(?:^|\n)-\s+/g, '\n• ')
     .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
 
-  // 5. בניית השורות והחזרת המשוואות המרכזיות שלמות
+  // 5. בניית השורות והחזרת המשוואות המרכזיות
   return escaped
     .split(/\n+/)
     .map((line) => line.trim())
