@@ -28,18 +28,22 @@ function renderLatexInLine(htmlLine) {
 }
 
 function formatContent(text) {
-  const escaped = text
+  // 1. המרת תגיות <br> מהמודל לירידות שורה אמיתיות לפני ניקוי HTML
+  const normalized = text.replace(/<br\s*\/?>/gi, '\n');
+
+  const escaped = normalized
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
 
   return escaped
-    // 1. משוואות מרכזיות $$...$$ תמיד בשורה נפרדת
+    // 2. משוואות מרכזיות $$...$$ תמיד בשורה נפרדת
     .replace(/\$\$([\s\S]*?)\$\$/g, '\n$$$$$1$$$$\n')
-    // 2. ירידת שורה אחרי נקודה שסוגרת משפט או נוסחה (מבלי לשבור מספרים עשרוניים כמו 0.2)
+    // 3. ירידת שורה אחרי נקודה שסוגרת משפט או נוסחה (מבלי לשבור מספרים עשרוניים)
     .replace(/([a-zA-Z0-9א-ת}$\)])\.\s+(?=[א-תA-Z$*•\-])/g, '$1.\n')
-    // 3. ירידת שורה מסודרת לפני תבליטים
-    .replace(/(?:^|\s)([*•-])\s+/g, '\n• ')
+    // 4. ירידת שורה מסודרת לפני כל תבליט (גם אם הוא צמוד ל-$)
+    .replace(/([*•])\s+/g, '\n• ')
+    .replace(/(?:^|\s)-\s+/g, '\n• ')
     .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
     .split(/\n+/)
     .map((line) => line.trim())
