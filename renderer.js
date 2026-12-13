@@ -50,7 +50,9 @@ function renderDisplayLatex(tex) {
 
 function formatContent(text) {
   if (!text) return '';
+  // המרת \n מילולי ותגיות HTML בסיסיות מהמודל לירידות שורה אמיתיות
   let cleaned = text
+    .replace(/\\n/g, '\n')
     .replace(/<br\s*\/?>/gi, '\n')
     .replace(/<\/?(?:b|strong)>/gi, '**');
 
