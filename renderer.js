@@ -1,6 +1,6 @@
 /**
  * renderer.js
- * Renders step-by-step lines, SVG diagrams, and compiles LaTeX safely via KaTeX.
+ * Renders step-by-step lines and compiles LaTeX safely via KaTeX.
  */
 
 function sanitizeMathLine(line) {
@@ -50,7 +50,6 @@ function renderDisplayLatex(tex) {
 
 function formatContent(text) {
   if (!text) return '';
-  // המרת תגיות HTML בסיסיות מהמודל (<br>, <b>, <strong>) לפני ניקוי תווים
   let cleaned = text
     .replace(/<br\s*\/?>/gi, '\n')
     .replace(/<\/?(?:b|strong)>/gi, '**');
@@ -88,30 +87,12 @@ function formatContent(text) {
     .join('');
 }
 
-function sanitizeSvg(rawSvg) {
-  if (!rawSvg || !rawSvg.includes('<svg')) return '';
-  const match = rawSvg.match(/<svg[\s\S]*?<\/svg>/i);
-  if (!match) return '';
-  return match[0].replace(/<script[\s\S]*?<\/script>/gi, '').replace(/\son\w+="[^"]*"/gi, '');
-}
-
 export function renderSolution(data, solutionContainer) {
   document.getElementById('detectedTopicBadge').textContent = data.detectedTopic;
   document.getElementById('stepGiven').innerHTML = formatContent(data.givenAndUnits);
   document.getElementById('stepFormulas').innerHTML = formatContent(data.principlesAndFormulas);
   document.getElementById('stepDerivation').innerHTML = formatContent(data.stepByStepDerivation);
   document.getElementById('stepFinal').innerHTML = formatContent(data.finalAnswer);
-  document.getElementById('stepIntuition').innerHTML = formatContent(data.intuitionAndTips || '');
-
-  const diagramBox = document.getElementById('stepDiagram');
-  const cleanSvg = sanitizeSvg(data.diagramSvg);
-  if (cleanSvg) {
-    diagramBox.innerHTML = cleanSvg;
-    diagramBox.classList.remove('hidden');
-  } else {
-    diagramBox.innerHTML = '';
-    diagramBox.classList.add('hidden');
-  }
 
   solutionContainer.classList.remove('hidden');
   solutionContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
