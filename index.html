@@ -1,204 +1,126 @@
-<!DOCTYPE html>
-<html lang="he" dir="rtl">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Newton | פותר שאלות פיזיקה 5 יח״ל</title>
-  <link rel="preconnect" href="https://googleapis.com" />
-  <link rel="preconnect" href="https://gstatic.com" crossorigin />
-  <link id="fontCss" rel="stylesheet" />
-  <link id="katexCss" rel="stylesheet" />
-  <script>
-    const fHost = ['fonts', 'googleapis', 'com'].join('.');
-    const cHost = ['cdn', 'jsdelivr', 'net'].join('.');
-    document.getElementById('fontCss').href = `https://${fHost}/css2?family=Rubik:wght@400;500;600;700&display=swap`;
-    document.getElementById('katexCss').href = `https://${cHost}/npm/katex@0.16.11/dist/katex.min.css`;
+/**
+ * gemini.js
+ * Sends physics problems through your Cloudflare Worker proxy (no API key needed for students)
+ * or uses a custom user API key if provided in Settings.
+ */
 
-    const s1 = document.createElement('script');
-    s1.src = `https://${cHost}/npm/katex@0.16.11/dist/katex.min.js`;
-    document.head.appendChild(s1);
-  </script>
-  <link rel="stylesheet" href="style.css" />
-</head>
-<body>
-  <header class="topbar">
-    <div class="brand">
-      <div class="brand-dots">
-        <span class="dot red"></span>
-        <span class="dot yellow"></span>
-        <span class="dot green"></span>
-      </div>
-      <h1>Newton <small data-i18n="subtitle">פותר פיזיקה 5 יח״ל</small></h1>
-    </div>
+function getWorkerUrl() {
+  const sub = ['soft-scene-522f', 'tziongvili', 'workers', 'dev'].join('.');
+  return `https://${sub}`;
+}
 
-    <div class="topbar-actions">
-      <button id="openHistoryBtn" class="btn btn-secondary" title="היסטוריית שאלות">
-        🕒 <span data-i18n="historyBtn">היסטוריה</span>
-      </button>
-      <button id="whatsappShareBtn" class="btn btn-whatsapp" title="שלח לחבר בוואטסאפ">
-        💬 <span data-i18n="shareFriend">שלח לחבר</span>
-      </button>
-      <button id="langToggleBtn" class="btn btn-secondary" title="Switch Language">
-        🌐 EN
-      </button>
-      <button id="openSettingsBtn" class="btn btn-secondary" title="API Settings">
-        ⚙️
-      </button>
-    </div>
-  </header>
+function getSystemPrompt(lang) {
+  if (lang === 'en') {
+    return `
+You are an expert high school physics teacher specializing in 5-unit (AP / Bagrut level) physics.
+Your goal is to guide the student step by step so the solution is super easy to read and learn from.
 
-  <main class="container">
-    <!-- Upload & Topic Selection Card -->
-    <section class="card upload-card">
-      <div class="topic-bar">
-        <span class="label" data-i18n="topicLabel">נושא השאלה:</span>
-        <div class="topic-pills" id="topicPills">
-          <button type="button" class="pill active" data-topic-key="auto" data-i18n="topicAuto">זיהוי אוטומטי</button>
-          <button type="button" class="pill" data-topic-key="mechanics" data-i18n="topicMechanics">מכניקה</button>
-          <button type="button" class="pill" data-topic-key="electricity" data-i18n="topicElectricity">חשמל ומגנטיות</button>
-          <button type="button" class="pill" data-topic-key="radiation" data-i18n="topicRadiation">קרינה וחומר</button>
-        </div>
-      </div>
+Strict formatting rules:
+1. Extract ONLY given values that explicitly appear in the image. Never invent or assume missing data from memory.
+2. Start every sentence on a NEW line. Never write a dense paragraph.
+3. In Step 1 (Given values): list EACH given value on its own separate line starting with "• ".
+4. In Step 2 (Principles & Formulas): state each physical principle briefly on one line, and put its formula on the NEXT line centered using $$...$$.
+5. In Step 3 & 4: put EVERY algebraic step or equation on its OWN centered line using $$...$$. Use $...$ only for single symbols inside a sentence.
+6. Separate sub-questions (Part a, Part b, Part c...) with a clear bold heading using **...** on a new line (never use HTML tags like <b> or <br>).
+7. Use standard physics notation (e.g., v_0, a, F, E_k, U_g, B, \\varepsilon) and convert all values to SI units.
+8. Return ONLY valid JSON matching the requested schema.
+`;
+  }
 
-      <div id="dropZone" class="drop-zone">
-        <input type="file" id="imageInput" accept="image/*" hidden />
-        <div id="uploadPlaceholder" class="upload-placeholder">
-          <div class="upload-icon">📸</div>
-          <h3 data-i18n="dropTitle">גרור לכאן תמונה של שאלה, הדבק (Ctrl+V) או לחץ לבחירה</h3>
-          <p data-i18n="dropSub">תומך בצילומי מסך, תמונות מהמחברת ושרטוטים (PNG, JPG, WEBP)</p>
-        </div>
-        <div id="previewContainer" class="preview-container hidden">
-          <img id="imagePreview" alt="Question preview" />
-          <button type="button" id="clearImageBtn" class="btn-clear" title="Remove image">✕</button>
-        </div>
-      </div>
+  return `
+אתה מורה מומחה לפיזיקה ברמת 5 יחידות לימוד (תוכנית הלימודים לבגרות בישראל).
+המטרה שלך היא להוביל את התלמיד יד ביד בצורה הכי ברורה, מרווחת וידידותית לתלמיד.
 
-      <div class="extra-notes">
-        <input
-          type="text"
-          id="userHint"
-          data-i18n-placeholder="hintPlaceholder"
-          placeholder="הערה אופציונלית (למשל: 'פתור רק את סעיף ב׳' או 'הזנח חיכוך')..."
-        />
-        <button type="button" id="solveBtn" class="btn btn-primary" disabled>
-          🚀 <span data-i18n="solveBtn">פתור שאלה עכשיו</span>
-        </button>
-      </div>
-    </section>
+חוקי עיצוב חובה לפתרון:
+1. חלץ בשלב 1 אך ורק נתונים שמופיעים במפורש בתמונה! לעולם אל תוסיף נתונים מזיכרון.
+2. רד שורה אחרי כל משפט! לעולם אל תכתוב פסקה ארוכה וצפופה.
+3. בשלב 1 (נתונים והמרת יחידות): כתוב כל נתון בשורה נפרדת משלו שמתחילה בתבליט "• ".
+4. בשלב 2 (עקרונות ונוסחאות): הסבר בקצרה את העיקרון הפיזיקלי בשורה אחת, וכתוב את הנוסחה עצמה בשורה נפרדת וממורכזת באמצעות $$...$$.
+5. בשלב 3 ובשלב 4: כתוב כל משוואה או שלב חישוב אלגברי בשורה נפרדת וממורכזת באמצעות $$...$$. השתמש ב- $...$ רק עבור סימון בודד בתוך משפט (כמו $m_A$ או $v_0$).
+6. הפרד כל סעיף (סעיף א', סעיף ב', סעיף ג'...) עם כותרת מודגשת באמצעות **...** בשורה חדשה (אל תשתמש בתגיות HTML כמו <b> או <br>).
+7. השתמש בסימונים של דף הנוסחאות הרשמי של משרד החינוך והמר הכל ליחידות SI תקניות.
+8. החזר תשובה בפורמט JSON בלבד התואם לסכמה המבוקשת.
+`;
+}
 
-    <!-- Loading Indicator -->
-    <section id="loadingBox" class="card loading-card hidden">
-      <div class="spinner"></div>
-      <p data-i18n="loadingText">מנתח את השרטוט, מחלץ נתונים ובונה דרך פתרון מלאה...</p>
-    </section>
+export async function solvePhysicsImage({ apiKey, model, base64Data, mimeType, topic, userHint, lang }) {
+  const userText = lang === 'en'
+    ? [
+        `Requested topic: ${topic}.`,
+        userHint ? `Student note: ${userHint}` : '',
+        'Analyze the image and solve the problem completely in 4 clear, student-friendly steps.'
+      ].filter(Boolean).join('\n')
+    : [
+        `נושא מבוקש: ${topic}.`,
+        userHint ? `הערת התלמיד: ${userHint}` : '',
+        'נתח את התמונה ופתור את השאלה במלואה לפי 4 השלבים בצורה ברורה וקלה להבנה.'
+      ].filter(Boolean).join('\n');
 
-    <!-- Error Message -->
-    <section id="errorBox" class="card error-card hidden"></section>
+  const payload = {
+    systemInstruction: { parts: [{ text: getSystemPrompt(lang) }] },
+    contents: [
+      {
+        role: 'user',
+        parts: [
+          { text: userText },
+          { inlineData: { mimeType, data: base64Data } }
+        ]
+      }
+    ],
+    generationConfig: {
+      temperature: 0.2,
+      responseMimeType: 'application/json',
+      responseSchema: {
+        type: 'OBJECT',
+        properties: {
+          detectedTopic: { type: 'STRING' },
+          givenAndUnits: { type: 'STRING' },
+          principlesAndFormulas: { type: 'STRING' },
+          stepByStepDerivation: { type: 'STRING' },
+          finalAnswer: { type: 'STRING' }
+        },
+        required: [
+          'detectedTopic',
+          'givenAndUnits',
+          'principlesAndFormulas',
+          'stepByStepDerivation',
+          'finalAnswer'
+        ]
+      }
+    }
+  };
 
-    <!-- Step-by-Step Solution Output -->
-    <section id="solutionContainer" class="solution-grid hidden">
-      <div class="solution-header">
-        <span id="detectedTopicBadge" class="status-badge blue">נושא</span>
-        <h2 data-i18n="solutionHeading">דרך הפתרון המלאה</h2>
-        <div class="solution-actions">
-          <button id="printPdfBtn" class="btn btn-secondary">🖨️ PDF / הדפסה</button>
-          <button id="shareSolutionWaBtn" class="btn btn-whatsapp">💬 שלח פתרון</button>
-        </div>
-      </div>
+  let response;
+  if (apiKey) {
+    const host = ['generativelanguage', 'googleapis', 'com'].join('.');
+    const directUrl = `https://${host}/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    response = await fetch(directUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+  } else {
+    response = await fetch(getWorkerUrl(), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model, payload })
+    });
+  }
 
-      <article class="step-card border-blue">
-        <div class="step-title">
-          <span class="step-tag bg-blue" data-i18n="step1Tag">שלב 1</span>
-          <h3 data-i18n="step1Title">נתונים והמרת יחידות (SI)</h3>
-        </div>
-        <div id="stepGiven" class="step-body"></div>
-      </article>
+  if (!response.ok) {
+    const errData = await response.json().catch(() => ({}));
+    const msg = errData?.error?.message || `API Error (${response.status})`;
+    throw new Error(msg);
+  }
 
-      <article class="step-card border-purple">
-        <div class="step-title">
-          <span class="step-tag bg-purple" data-i18n="step2Tag">שלב 2</span>
-          <h3 data-i18n="step2Title">עקרונות פיזיקליים ונוסחאות מדף הנוסחאות</h3>
-        </div>
-        <div id="stepFormulas" class="step-body"></div>
-      </article>
+  const data = await response.json();
+  const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
 
-      <article class="step-card border-yellow">
-        <div class="step-title">
-          <span class="step-tag bg-yellow" data-i18n="step3Tag">שלב 3</span>
-          <h3 data-i18n="step3Title">פיתוח אלגברי והצבה שלב-אחר-שלב</h3>
-        </div>
-        <div id="stepDerivation" class="step-body"></div>
-      </article>
+  if (!rawText) {
+    throw new Error(lang === 'en'
+      ? 'No valid response received. Please try a clearer image.'
+      : 'לא התקבלה תשובה תקינה מהמודל. נסה תמונה ברורה יותר.');
+  }
 
-      <article class="step-card border-green">
-        <div class="step-title">
-          <span class="step-tag bg-green" data-i18n="step4Tag">שלב 4</span>
-          <h3 data-i18n="step4Title">תשובה סופית ובדיקת היגיון</h3>
-        </div>
-        <div id="stepFinal" class="step-body"></div>
-      </article>
-
-      <article class="step-card border-blue">
-        <div class="step-title">
-          <span class="step-tag bg-blue" data-i18n="step5Tag">שלב 5</span>
-          <h3 data-i18n="step5Title">איך חשבנו על זה, תרשים וטיפים</h3>
-        </div>
-        <div id="stepDiagram" class="diagram-box hidden"></div>
-        <div id="stepIntuition" class="step-body"></div>
-      </article>
-    </section>
-  </main>
-
-  <footer class="footer">
-    <div class="footer-links">
-      <strong>tgsofts</strong>
-      <span>•</span>
-      <a href="tel:0525914007" dir="ltr">0525914007</a>
-      <span>•</span>
-      <a href="mailto:tziongvili@gmail.com" dir="ltr">tziongvili@gmail.com</a>
-    </div>
-  </footer>
-
-  <!-- History Modal -->
-  <div id="historyModal" class="modal hidden">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h3>🕒 היסטוריית שאלות שנפתרו</h3>
-        <button id="closeHistoryBtn" class="btn-icon">✕</button>
-      </div>
-      <div id="historyList" class="history-list"></div>
-      <div class="modal-actions">
-        <button id="clearHistoryBtn" class="btn btn-secondary">🗑️ נקה היסטוריה</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Optional Settings Modal -->
-  <div id="settingsModal" class="modal hidden">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h3 data-i18n="modalTitle">הגדרות מתקדמות</h3>
-        <button id="closeSettingsBtn" class="btn-icon">✕</button>
-      </div>
-      <p class="modal-desc">
-        האפליקציה מחוברת אוטומטית ומוכנה לשימוש. אם ברצונך להשתמש במפתח פרטי משלך, ניתן להזין אותו כאן:
-      </p>
-      <label for="apiKeyInput" data-i18n="apiKeyLabel">מפתח API אישי (אופציונלי):</label>
-      <input type="password" id="apiKeyInput" placeholder="אופציונלי..." dir="ltr" />
-
-      <label for="modelSelect" data-i18n="modelLabel">מודל מועדף:</label>
-      <select id="modelSelect" dir="ltr">
-        <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Fast & Free)</option>
-        <option value="gemini-4-neon">gemini-4-neon (Ultra Fast)</option>
-        <option value="gemini-3.1-pro-preview">gemini-3.1-pro-preview (Deep Reasoning)</option>
-      </select>
-
-      <div class="modal-actions">
-        <button id="saveSettingsBtn" class="btn btn-primary" data-i18n="saveBtn">שמור הגדרות</button>
-      </div>
-    </div>
-  </div>
-
-  <script type="module" src="app.js"></script>
-</body>
-</html>
+  return JSON.parse(rawText);
+}
