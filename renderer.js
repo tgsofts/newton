@@ -1,20 +1,16 @@
 /**
  * renderer.js
- * Renders step-by-step lines and compiles LaTeX ($...$ and $$...$$) safely via KaTeX.
+ * Renders step-by-step lines, SVG diagrams, and compiles LaTeX safely via KaTeX.
  */
 
 function sanitizeMathLine(line) {
-  // 1. תיקון מצב שבו המודל פתח $ לפני נוסחה ולא סגר אותו לפני טקסט בעברית
-  // לדוגמה: "$N_0 = 2\text{ N} בציר הרדיאלי" -> "$N_0 = 2\text{ N}$ בציר הרדיאלי"
   let fixed = line.replace(/\$([^$\n]+?)(?=\s+[א-ת])/g, (match, inner) => {
-    // אם בתוך הנוסחה כבר יש סוגר מתמטי או שוויון, נסגור את ה-$ לפני העברית
     if (/[=\\^_{}0-9]/.test(inner)) {
       return `$${inner.trim()}$`;
     }
     return match;
   });
 
-  // 2. בדיקה שאין מספר אי-זוגי של $ בשורה; אם חסר $ סוגר בסוף השורה, מוסיפים אותו
   const singleDollars = (fixed.match(/(?<!\$)\$(?!\$)/g) || []).length;
   if (singleDollars % 2 !== 0) {
     fixed = fixed + '$';
@@ -28,7 +24,6 @@ function renderInlineLatex(htmlLine) {
   const safeLine = sanitizeMathLine(htmlLine);
 
   return safeLine.replace(/\$([^$\n]+?)\$/g, (_, tex) => {
-    // אם בטעות השתרבבה עברית לתוך $...$, לא נעביר ל-KaTeX כדי שלא ייעלמו רווחים
     if (/[א-ת]/.test(tex)) {
       return `<span dir="ltr">${tex}</span>`;
     }
@@ -42,7 +37,6 @@ function renderInlineLatex(htmlLine) {
 
 function renderDisplayLatex(tex) {
   const cleanTex = tex.trim();
-  // הגנה: אם המודל הכניס משפט שלם בעברית לתוך $$...$$, נציג כטקסט רגיל עם אינליין מתמטיקה
   if (/[א-ת]{2,}/.test(cleanTex) && !cleanTex.includes('\\text{')) {
     return `<p class="step-line">${renderInlineLatex(cleanTex)}</p>`;
   }
@@ -55,10 +49,12 @@ function renderDisplayLatex(tex) {
 }
 
 function formatContent(text) {
-  // 1. המרת תגיות <br> לירידות שורה
-  let cleaned = text.replace(/<br\s*\/?>/gi, '\n');
+  if (!text) return '';
+  // המרת תגיות HTML בסיסיות מהמודל (<br>, <b>, <strong>) לפני ניקוי תווים
+  let cleaned = text
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/?(?:b|strong)>/gi, '**');
 
-  // 2. שמירת משוואות מרכזיות $$...$$ בצד כדי ששום תיקון טקסט לא ישבור אותן
   const displayBlocks = [];
   cleaned = cleaned.replace(/\$\$([\s\S]*?)\$\$/g, (_, tex) => {
     const idx = displayBlocks.length;
@@ -66,20 +62,17 @@ function formatContent(text) {
     return `\n@@DISPLAY_EQ_${idx}@@\n`;
   });
 
-  // 3. ניקוי תווי HTML בטקסט הרגיל בלבד
   let escaped = cleaned
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
 
-  // 4. ירידות שורה מסודרות אחרי נקודה ולפני תבליטים
   escaped = escaped
     .replace(/([a-zA-Z0-9א-ת}$\)])\.\s+(?=[א-תA-Z$*•\-])/g, '$1.\n')
     .replace(/(?:^|\n|\s)([*•])\s+/g, '\n• ')
     .replace(/(?:^|\n)-\s+/g, '\n• ')
     .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
 
-  // 5. בניית השורות והחזרת המשוואות המרכזיות
   return escaped
     .split(/\n+/)
     .map((line) => line.trim())
@@ -95,12 +88,30 @@ function formatContent(text) {
     .join('');
 }
 
+function sanitizeSvg(rawSvg) {
+  if (!rawSvg || !rawSvg.includes('<svg')) return '';
+  const match = rawSvg.match(/<svg[\s\S]*?<\/svg>/i);
+  if (!match) return '';
+  return match[0].replace(/<script[\s\S]*?<\/script>/gi, '').replace(/\son\w+="[^"]*"/gi, '');
+}
+
 export function renderSolution(data, solutionContainer) {
   document.getElementById('detectedTopicBadge').textContent = data.detectedTopic;
   document.getElementById('stepGiven').innerHTML = formatContent(data.givenAndUnits);
   document.getElementById('stepFormulas').innerHTML = formatContent(data.principlesAndFormulas);
   document.getElementById('stepDerivation').innerHTML = formatContent(data.stepByStepDerivation);
   document.getElementById('stepFinal').innerHTML = formatContent(data.finalAnswer);
+  document.getElementById('stepIntuition').innerHTML = formatContent(data.intuitionAndTips || '');
+
+  const diagramBox = document.getElementById('stepDiagram');
+  const cleanSvg = sanitizeSvg(data.diagramSvg);
+  if (cleanSvg) {
+    diagramBox.innerHTML = cleanSvg;
+    diagramBox.classList.remove('hidden');
+  } else {
+    diagramBox.innerHTML = '';
+    diagramBox.classList.add('hidden');
+  }
 
   solutionContainer.classList.remove('hidden');
   solutionContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
